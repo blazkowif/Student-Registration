@@ -1,0 +1,2196 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Pendaftaran Asasi UMS</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+/* ===== CSS VARIABLES ===== */
+:root {
+  --navy:       #0d1b3e;
+  --navy-light: #1a2d5a;
+  --navy-mid:   #243a73;
+  --blue:       #1565c0;
+  --blue-light: #1976d2;
+  --accent:     #00b0ff;
+  --gold:       #ffd600;
+  --bg:         #f0f4f8;
+  --surface:    #ffffff;
+  --surface2:   #f8fafc;
+  --border:     #e2e8f0;
+  --text:       #1a202c;
+  --text-muted: #64748b;
+  --green:      #16a34a;
+  --green-bg:   #dcfce7;
+  --red:        #dc2626;
+  --red-bg:     #fee2e2;
+  --yellow:     #ca8a04;
+  --yellow-bg:  #fef9c3;
+  --radius:     12px;
+  --shadow:     0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.06);
+  --shadow-lg:  0 8px 32px rgba(13,27,62,0.18);
+  --sidebar-w:  260px;
+  --transition: all 0.2s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* ===== RESET ===== */
+*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  font-size: 14px;
+  line-height: 1.6;
+}
+a { text-decoration: none; color: inherit; }
+button { cursor: pointer; font-family: inherit; }
+input, select, textarea { font-family: inherit; }
+
+/* ===== SIDEBAR ===== */
+#sidebar {
+  width: var(--sidebar-w);
+  background: var(--navy);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  z-index: 100;
+  box-shadow: 4px 0 20px rgba(0,0,0,0.15);
+}
+.sidebar-logo {
+  padding: 28px 24px 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.sidebar-logo .logo-icon {
+  width: 44px; height: 44px;
+  background: linear-gradient(135deg, var(--accent), var(--blue-light));
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; margin-bottom: 10px;
+  box-shadow: 0 4px 12px rgba(0,176,255,0.3);
+}
+.sidebar-logo h1 {
+  font-size: 13px; font-weight: 700;
+  color: #fff; letter-spacing: 0.5px;
+  line-height: 1.4;
+}
+.sidebar-logo span { color: var(--accent); }
+
+.intake-badge {
+  margin: 16px 20px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  padding: 12px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px;
+}
+.intake-label { font-size: 11px; color: rgba(255,255,255,0.5); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+.intake-val { font-size: 13px; font-weight: 700; color: var(--gold); font-family: 'JetBrains Mono', monospace; }
+.btn-intake-switch {
+  background: var(--accent); color: var(--navy);
+  border: none; border-radius: 7px;
+  padding: 5px 10px; font-size: 11px; font-weight: 700;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+.btn-intake-switch:hover { background: #fff; }
+
+.nav-section-label {
+  padding: 18px 24px 8px;
+  font-size: 10px; font-weight: 700;
+  color: rgba(255,255,255,0.35);
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 24px;
+  color: rgba(255,255,255,0.65);
+  font-size: 13.5px; font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  border-left: 3px solid transparent;
+  position: relative;
+}
+.nav-item:hover { background: rgba(255,255,255,0.06); color: #fff; }
+.nav-item.active {
+  background: rgba(0,176,255,0.12);
+  color: var(--accent);
+  border-left-color: var(--accent);
+  font-weight: 600;
+}
+.nav-item .nav-icon { font-size: 18px; width: 24px; text-align: center; }
+.nav-item .nav-num {
+  margin-left: auto;
+  background: rgba(255,255,255,0.1);
+  border-radius: 6px; padding: 1px 7px;
+  font-size: 10px; font-weight: 700;
+  color: rgba(255,255,255,0.5);
+}
+.nav-item.active .nav-num {
+  background: rgba(0,176,255,0.25);
+  color: var(--accent);
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 16px 20px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+.user-chip {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 10px; padding: 10px 14px;
+}
+.user-avatar {
+  width: 30px; height: 30px;
+  background: linear-gradient(135deg, var(--blue-light), var(--accent));
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+.user-email { font-size: 11px; color: rgba(255,255,255,0.6); word-break: break-all; }
+
+/* ===== MAIN CONTENT ===== */
+#main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+.topbar-title { font-size: 18px; font-weight: 700; color: var(--navy); }
+.topbar-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+
+.content-area {
+  padding: 32px;
+  flex: 1;
+}
+
+/* ===== SECTIONS ===== */
+.section { display: none; }
+.section.active { display: block; }
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.card-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px;
+}
+.card-header-icon {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+.card-title { font-size: 15px; font-weight: 700; color: var(--navy); }
+.card-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.card-body { padding: 24px; }
+
+/* ===== SEARCH BAR ===== */
+.search-bar {
+  display: flex; gap: 12px; align-items: center;
+  background: var(--surface2);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 16px;
+  transition: var(--transition);
+}
+.search-bar:focus-within {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px rgba(0,176,255,0.1);
+}
+.search-bar input {
+  flex: 1; border: none; background: transparent;
+  font-size: 15px; font-weight: 600; color: var(--navy);
+  outline: none;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+}
+.search-bar input::placeholder { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 400; color: var(--text-muted); letter-spacing: 0; }
+.search-bar .search-icon { font-size: 20px; color: var(--text-muted); }
+
+/* ===== BUTTONS ===== */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  border: none; border-radius: 10px;
+  padding: 10px 20px; font-size: 13.5px; font-weight: 600;
+  transition: var(--transition); white-space: nowrap;
+}
+.btn-primary { background: var(--navy); color: #fff; }
+.btn-primary:hover { background: var(--navy-light); box-shadow: var(--shadow-lg); transform: translateY(-1px); }
+.btn-accent { background: linear-gradient(135deg, var(--accent), var(--blue-light)); color: #fff; }
+.btn-accent:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,176,255,0.3); }
+.btn-success { background: var(--green); color: #fff; }
+.btn-success:hover { background: #15803d; }
+.btn-danger { background: var(--red); color: #fff; }
+.btn-danger:hover { background: #b91c1c; }
+.btn-outline {
+  background: transparent; color: var(--navy);
+  border: 2px solid var(--border);
+}
+.btn-outline:hover { border-color: var(--navy); background: var(--navy); color: #fff; }
+.btn-sm { padding: 7px 14px; font-size: 12px; border-radius: 8px; }
+.btn-lg { padding: 14px 28px; font-size: 15px; border-radius: 12px; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+/* ===== STUDENT INFO CARD ===== */
+.student-card {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%);
+  color: #fff; border-radius: var(--radius);
+  padding: 20px 24px;
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.student-card .sc-name { grid-column: 1/-1; font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+.student-card .sc-matrik { font-size: 12px; font-family: 'JetBrains Mono', monospace; color: var(--accent); font-weight: 600; }
+.sc-field { }
+.sc-label { font-size: 10px; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+.sc-value { font-size: 13px; color: rgba(255,255,255,0.9); font-weight: 500; margin-top: 2px; }
+.student-card .source-badge {
+  grid-column: 1/-1;
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,0.1); border-radius: 6px;
+  padding: 4px 10px; font-size: 11px; font-weight: 600;
+  color: var(--accent); width: fit-content;
+}
+
+/* ===== BADGES ===== */
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  border-radius: 6px; padding: 3px 10px;
+  font-size: 12px; font-weight: 700;
+}
+.badge-green { background: var(--green-bg); color: var(--green); }
+.badge-red   { background: var(--red-bg);   color: var(--red);   }
+.badge-yellow{ background: var(--yellow-bg); color: var(--yellow); }
+.badge-blue  { background: #dbeafe; color: #1d4ed8; }
+
+/* ===== FORM ===== */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+.form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px 20px; }
+.form-full { grid-column: 1 / -1; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.form-label .required { color: var(--red); }
+.form-control {
+  border: 2px solid var(--border);
+  border-radius: 10px; padding: 10px 14px;
+  font-size: 14px; color: var(--text);
+  background: var(--surface2);
+  transition: var(--transition);
+  outline: none;
+}
+.form-control:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px rgba(0,176,255,0.1);
+}
+.form-control.error { border-color: var(--red); }
+.form-hint { font-size: 11px; color: var(--text-muted); }
+
+/* ===== RADIO GROUP ===== */
+.radio-group { display: flex; gap: 10px; }
+.radio-option {
+  flex: 1; border: 2px solid var(--border);
+  border-radius: 10px; padding: 10px 14px;
+  cursor: pointer; text-align: center;
+  font-size: 13px; font-weight: 600;
+  color: var(--text-muted);
+  transition: var(--transition);
+  user-select: none;
+}
+.radio-option:hover { border-color: var(--navy); color: var(--navy); }
+.radio-option.selected { border-color: var(--blue); background: #dbeafe; color: var(--blue); }
+.radio-option.selected-green { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+.radio-option.selected-red { border-color: var(--red); background: var(--red-bg); color: var(--red); }
+
+/* ===== TABLE ===== */
+.table-wrapper {
+  overflow-x: auto;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+table {
+  width: 100%; border-collapse: collapse;
+  font-size: 13px;
+}
+thead th {
+  background: var(--navy);
+  color: rgba(255,255,255,0.9);
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+tbody tr { border-bottom: 1px solid var(--border); transition: var(--transition); }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--surface2); }
+tbody td { padding: 11px 16px; color: var(--text); }
+tbody td .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+.order-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px;
+  background: var(--navy); color: #fff;
+  border-radius: 8px; font-weight: 700; font-size: 13px;
+}
+
+/* ===== KPI CARDS ===== */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
+.kpi-card {
+  background: var(--surface); border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.kpi-icon { font-size: 24px; }
+.kpi-num { font-size: 28px; font-weight: 800; color: var(--navy); line-height: 1; }
+.kpi-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.kpi-card.kpi-green { border-left: 4px solid var(--green); }
+.kpi-card.kpi-red   { border-left: 4px solid var(--red);   }
+.kpi-card.kpi-blue  { border-left: 4px solid var(--blue);  }
+.kpi-card.kpi-gold  { border-left: 4px solid var(--gold);  }
+.kpi-card.kpi-purple{ border-left: 4px solid #7c3aed;      }
+
+/* ===== DIVIDER ===== */
+.divider { height: 1px; background: var(--border); margin: 24px 0; }
+
+/* ===== SECTION HEADER ===== */
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 24px;
+}
+.section-header h2 {
+  font-size: 20px; font-weight: 800; color: var(--navy);
+}
+.section-header p { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+.breadcrumb { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+.breadcrumb span { color: var(--navy); font-weight: 600; }
+
+/* ===== ALERT BOX ===== */
+.alert {
+  border-radius: 10px; padding: 14px 16px;
+  display: flex; align-items: flex-start; gap: 12px;
+  font-size: 13px; font-weight: 500;
+}
+.alert-icon { font-size: 18px; flex-shrink: 0; }
+.alert-green { background: var(--green-bg); color: var(--green); border: 1px solid #bbf7d0; }
+.alert-red   { background: var(--red-bg);   color: var(--red);   border: 1px solid #fecaca; }
+.alert-yellow{ background: var(--yellow-bg);color: var(--yellow); border: 1px solid #fde68a; }
+.alert-blue  { background: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
+
+/* ===== BKA RESULT CARD ===== */
+.bka-result {
+  border-radius: var(--radius); padding: 24px;
+  text-align: center; margin-top: 16px;
+}
+.bka-result.layak { background: linear-gradient(135deg, #dcfce7, #bbf7d0); border: 2px solid var(--green); }
+.bka-result.tidak { background: linear-gradient(135deg, #fee2e2, #fecaca); border: 2px solid var(--red); }
+.bka-result .bka-icon { font-size: 48px; margin-bottom: 8px; }
+.bka-result .bka-status { font-size: 22px; font-weight: 800; }
+.bka-result.layak .bka-status { color: var(--green); }
+.bka-result.tidak .bka-status { color: var(--red); }
+.bka-result .bka-detail { font-size: 13px; color: var(--text-muted); margin-top: 6px; }
+.bka-result .bka-amount { font-size: 28px; font-weight: 800; color: var(--navy); margin: 12px 0 4px; font-family: 'JetBrains Mono', monospace; }
+
+/* ===== CHART BAR ===== */
+.chart-bar-container { display: flex; flex-direction: column; gap: 10px; }
+.chart-bar-row { display: flex; align-items: center; gap: 12px; }
+.chart-bar-label { width: 180px; font-size: 12px; font-weight: 600; color: var(--text); flex-shrink: 0; }
+.chart-bar-track { flex: 1; height: 22px; background: var(--bg); border-radius: 6px; overflow: hidden; }
+.chart-bar-fill { height: 100%; border-radius: 6px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); display: flex; align-items: center; padding-left: 8px; }
+.chart-bar-fill span { font-size: 11px; font-weight: 700; color: #fff; }
+.chart-bar-count { width: 36px; text-align: right; font-size: 13px; font-weight: 700; color: var(--navy); font-family: 'JetBrains Mono', monospace; }
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  display: none; position: fixed;
+  inset: 0; z-index: 1000;
+  background: rgba(13,27,62,0.6);
+  backdrop-filter: blur(4px);
+  align-items: center; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 28px; width: 420px;
+  box-shadow: var(--shadow-lg);
+  animation: modalIn 0.25s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes modalIn {
+  from { transform: scale(0.85) translateY(20px); opacity: 0; }
+  to   { transform: scale(1) translateY(0); opacity: 1; }
+}
+.modal-title { font-size: 17px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
+.modal-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+
+/* ===== TOAST ===== */
+#toast-container {
+  position: fixed; top: 24px; right: 24px;
+  z-index: 2000; display: flex; flex-direction: column; gap: 10px;
+}
+.toast {
+  background: var(--surface);
+  border-radius: 12px; padding: 14px 18px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+  display: flex; align-items: center; gap: 12px;
+  min-width: 280px; max-width: 380px;
+  border-left: 4px solid var(--accent);
+  animation: toastIn 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  font-size: 13px; font-weight: 500;
+}
+.toast.toast-success { border-left-color: var(--green); }
+.toast.toast-error   { border-left-color: var(--red); }
+.toast.toast-warning { border-left-color: var(--yellow); }
+.toast-icon { font-size: 20px; flex-shrink: 0; }
+.toast-msg  { flex: 1; color: var(--text); }
+.toast-close { cursor: pointer; color: var(--text-muted); font-size: 16px; }
+@keyframes toastIn {
+  from { transform: translateX(120%); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+@keyframes toastOut {
+  to { transform: translateX(120%); opacity: 0; }
+}
+
+/* ===== LOADING SPINNER ===== */
+.spinner {
+  width: 22px; height: 22px;
+  border: 3px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  display: none;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn.loading .spinner { display: inline-block; }
+.btn.loading .btn-text { display: none; }
+
+/* ===== FILTER BAR ===== */
+.filter-bar {
+  display: flex; align-items: center; gap: 12px;
+  flex-wrap: wrap; margin-bottom: 20px;
+}
+.filter-bar label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.filter-select {
+  border: 2px solid var(--border); border-radius: 10px;
+  padding: 8px 14px; font-size: 13px;
+  background: var(--surface); color: var(--text);
+  outline: none; transition: var(--transition);
+}
+.filter-select:focus { border-color: var(--accent); }
+
+/* ===== TABLE SEARCH ===== */
+.table-search {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 14px;
+}
+.table-search input {
+  border: 2px solid var(--border); border-radius: 10px;
+  padding: 9px 14px; font-size: 13px;
+  background: var(--surface); color: var(--text);
+  outline: none; transition: var(--transition);
+  width: 260px;
+}
+.table-search input:focus { border-color: var(--accent); }
+.table-count { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+
+/* ===== EMPTY STATE ===== */
+.empty-state {
+  text-align: center; padding: 48px 24px;
+  color: var(--text-muted);
+}
+.empty-state .es-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state h3 { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.empty-state p { font-size: 13px; }
+
+/* ===== STATS SECTION TABS ===== */
+.stat-tabs { display: flex; gap: 4px; background: var(--bg); border-radius: 10px; padding: 4px; margin-bottom: 20px; }
+.stat-tab { flex: 1; padding: 9px; text-align: center; font-size: 12px; font-weight: 600; border-radius: 8px; cursor: pointer; color: var(--text-muted); transition: var(--transition); }
+.stat-tab.active { background: var(--surface); color: var(--navy); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+
+/* ===== MISC ===== */
+.mt-4 { margin-top: 16px; }
+.mt-6 { margin-top: 24px; }
+.mb-4 { margin-bottom: 16px; }
+.mb-6 { margin-bottom: 24px; }
+.gap-3 { gap: 12px; }
+.flex { display: flex; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+.text-center { text-align: center; }
+.font-bold { font-weight: 700; }
+.hidden { display: none !important; }
+
+/* ===== NEGERI CHOROPLETH MAP ===== */
+.negeri-map-layout {
+  display: grid;
+  grid-template-columns: 1fr 240px;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .negeri-map-layout { grid-template-columns: 1fr; }
+}
+#chart-negeri-map {
+  height: 440px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: #e8eef4;
+  z-index: 1;
+}
+#chart-negeri-map .leaflet-container { font-family: 'Plus Jakarta Sans', sans-serif; }
+.negeri-map-legend {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.negeri-map-legend h4 {
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 10px;
+}
+.legend-scale { display: flex; height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+.legend-scale span { flex: 1; }
+.legend-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-bottom: 14px; }
+.negeri-rank-list { list-style: none; display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; }
+.negeri-rank-list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12px; padding: 6px 8px; border-radius: 8px; background: var(--surface);
+  border: 1px solid var(--border);
+}
+.negeri-rank-list .rank-num { font-weight: 800; color: var(--accent); font-size: 11px; width: 18px; }
+.negeri-rank-list .rank-count { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--navy); }
+.map-loading {
+  display: flex; align-items: center; justify-content: center; height: 440px;
+  color: var(--text-muted); font-size: 13px; gap: 8px;
+}
+.card-full { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+
+<!-- ===== SIDEBAR ===== -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🎓</div>
+    <h1>Sistem Pendaftaran<br><span>Asasi UMS</span></h1>
+  </div>
+
+  <div class="intake-badge">
+    <div>
+      <div class="intake-label">Intake Semasa</div>
+      <div class="intake-val" id="intakeDisplay">Intake 1</div>
+    </div>
+    <button class="btn-intake-switch" onclick="showIntakeSwitcher()">Tukar</button>
+  </div>
+
+  <div class="nav-section-label">Modul</div>
+  <div class="nav-item active" onclick="switchSection('s1')">
+    <span class="nav-icon">📋</span>
+    <span>Serahan Fail</span>
+    <span class="nav-num">1</span>
+  </div>
+  <div class="nav-item" onclick="switchSection('s2')">
+    <span class="nav-icon">🔍</span>
+    <span>Semakan Fail</span>
+    <span class="nav-num">2</span>
+  </div>
+  <div class="nav-item" onclick="switchSection('s3')">
+    <span class="nav-icon">💰</span>
+    <span>Semakan BKA</span>
+    <span class="nav-num">3</span>
+  </div>
+  <div class="nav-item" onclick="switchSection('s4')">
+    <span class="nav-icon">➕</span>
+    <span>Data Baharu</span>
+    <span class="nav-num">4</span>
+  </div>
+  <div class="nav-item" onclick="switchSection('s5')">
+    <span class="nav-icon">📊</span>
+    <span>Statistik</span>
+    <span class="nav-num">5</span>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="user-avatar">👤</div>
+      <div class="user-email" id="userEmail">Memuatkan...</div>
+    </div>
+  </div>
+</nav>
+
+<!-- ===== MAIN ===== -->
+<div id="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="topbarTitle">Serahan Fail</div>
+      <div class="topbar-sub" id="topbarSub">Semak kehadiran pelajar pada hari pendaftaran</div>
+    </div>
+    <div class="topbar-right">
+      <div class="badge badge-blue" id="topbarIntake">Intake 1</div>
+    </div>
+  </div>
+
+  <div class="content-area">
+
+    <!-- ============================================================ -->
+    <!-- SECTION 1: SERAHAN FAIL -->
+    <!-- ============================================================ -->
+    <div class="section active" id="s1">
+      <div class="grid-2" style="align-items: start;">
+        <!-- Search Panel -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-icon" style="background:#dbeafe;">📋</div>
+              <div>
+                <div class="card-title">Daftar Kehadiran</div>
+                <div class="card-subtitle">Masukkan No. Matrik pelajar</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="form-group mb-4">
+                <label class="form-label">No. Matrik</label>
+                <div class="search-bar">
+                  <span class="search-icon">🔢</span>
+                  <input type="text" id="s1-matrik" placeholder="Contoh: UMS12345"
+                    onkeydown="if(event.key==='Enter') s1Search()">
+                </div>
+              </div>
+              <button class="btn btn-primary btn-lg" style="width:100%" onclick="s1Search()" id="s1-btn">
+                <span class="spinner"></span>
+                <span class="btn-text">🔍 Rekod Kehadiran</span>
+              </button>
+
+              <div id="s1-result" class="mt-4 hidden"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Attendance List -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-icon" style="background:#dcfce7;">📋</div>
+              <div>
+                <div class="card-title">Senarai Kehadiran</div>
+                <div class="card-subtitle">Disusun mengikut giliran</div>
+              </div>
+            </div>
+            <div class="card-body" style="padding-bottom:0;">
+              <div class="table-search">
+                <input type="text" id="s1-table-search" placeholder="🔍 Cari nama / matrik..."
+                  oninput="filterTable('s1-table', this.value)">
+                <span class="table-count" id="s1-table-count"></span>
+              </div>
+            </div>
+            <div class="table-wrapper" style="border-radius:0; border:none; border-top:1px solid var(--border);">
+              <table id="s1-table">
+                <thead>
+                  <tr>
+                    <th>Giliran</th>
+                    <th>Matrik</th>
+                    <th>Nama</th>
+                    <th>Masa</th>
+                    <th>Dokumen</th>
+                  </tr>
+                </thead>
+                <tbody id="s1-tbody">
+                  <tr><td colspan="5" class="text-center" style="padding:40px; color:var(--text-muted);">⏳ Memuatkan...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SECTION 2: SEMAKAN FAIL -->
+    <!-- ============================================================ -->
+    <div class="section" id="s2">
+      <div class="grid-2" style="align-items: start;">
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-icon" style="background:#fef3c7;">🔍</div>
+              <div>
+                <div class="card-title">Cari Pelajar</div>
+                <div class="card-subtitle">Masukkan No. Matrik untuk semakan fail</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="form-group mb-4">
+                <label class="form-label">No. Matrik</label>
+                <div class="search-bar">
+                  <span class="search-icon">🔢</span>
+                  <input type="text" id="s2-matrik" placeholder="Contoh: UMS12345"
+                    onkeydown="if(event.key==='Enter') s2Search()">
+                </div>
+              </div>
+              <button class="btn btn-primary" style="width:100%" onclick="s2Search()" id="s2-search-btn">
+                <span class="spinner"></span>
+                <span class="btn-text">🔍 Semak Pelajar</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="s2-student-card" class="mt-4 hidden"></div>
+        </div>
+
+        <div>
+          <div class="card" id="s2-form-card" style="opacity:0.4; pointer-events:none;">
+            <div class="card-header">
+              <div class="card-header-icon" style="background:#ede9fe;">📝</div>
+              <div>
+                <div class="card-title">Semakan Dokumen</div>
+                <div class="card-subtitle">Isi status dokumen dan pendaftaran</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="form-group mb-4">
+                <label class="form-label">Dokumen Lengkap? <span class="required">*</span></label>
+                <div class="radio-group" id="s2-dokumen">
+                  <div class="radio-option" data-value="Ya" onclick="selectRadio('s2-dokumen', 'Ya', 'green')">✅ Ya</div>
+                  <div class="radio-option" data-value="Tidak" onclick="selectRadio('s2-dokumen', 'Tidak', 'red')">❌ Tidak</div>
+                </div>
+              </div>
+
+              <div class="form-group mb-4">
+                <label class="form-label">Pendaftaran Diterima? <span class="required">*</span></label>
+                <div class="radio-group" id="s2-daftar">
+                  <div class="radio-option" data-value="Ya" onclick="selectRadio('s2-daftar', 'Ya', 'green')">✅ Ya</div>
+                  <div class="radio-option" data-value="Tidak" onclick="selectRadio('s2-daftar', 'Tidak', 'red')">❌ Tidak</div>
+                </div>
+              </div>
+
+              <div class="form-group mb-4">
+                <label class="form-label">Catatan</label>
+                <textarea id="s2-catatan" class="form-control" rows="3" placeholder="Catatan tambahan (optional)..."></textarea>
+              </div>
+
+              <button class="btn btn-success btn-lg" style="width:100%" onclick="s2Save()" id="s2-save-btn">
+                <span class="spinner"></span>
+                <span class="btn-text">💾 Simpan Semakan</span>
+              </button>
+
+              <div id="s2-save-status" class="mt-4 hidden"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SECTION 3: SEMAKAN BKA -->
+    <!-- ============================================================ -->
+    <div class="section" id="s3">
+      <div class="grid-2" style="align-items: start;">
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-icon" style="background:#d1fae5;">💰</div>
+              <div>
+                <div class="card-title">Semakan BKA</div>
+                <div class="card-subtitle">Bantuan Kewangan Asasi</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="form-group mb-4">
+                <label class="form-label">No. Matrik</label>
+                <div class="search-bar">
+                  <span class="search-icon">🔢</span>
+                  <input type="text" id="s3-matrik" placeholder="Contoh: UMS12345"
+                    onkeydown="if(event.key==='Enter') s3Search()">
+                </div>
+              </div>
+              <button class="btn btn-primary" style="width:100%" onclick="s3Search()" id="s3-search-btn">
+                <span class="spinner"></span>
+                <span class="btn-text">🔍 Semak BKA</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="s3-student-card" class="mt-4 hidden"></div>
+
+          <!-- Income Brackets Reference -->
+          <div class="card mt-4">
+            <div class="card-header">
+              <div class="card-header-icon" style="background:#fef3c7;">📊</div>
+              <div><div class="card-title">Jadual Kelayakan BKA</div></div>
+            </div>
+            <div class="table-wrapper" style="border-radius:0;border:none;border-top:1px solid var(--border);">
+              <table>
+                <thead><tr><th>Kategori</th><th>Julat Pendapatan</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td><b>B1</b></td><td>Kurang RM2,560</td><td><span class="badge badge-green">Layak</span></td></tr>
+                  <tr><td><b>B2</b></td><td>RM2,560 – RM3,439</td><td><span class="badge badge-green">Layak</span></td></tr>
+                  <tr><td><b>B3</b></td><td>RM3,440 – RM4,309</td><td><span class="badge badge-green">Layak</span></td></tr>
+                  <tr><td><b>B4</b></td><td>RM4,310 – RM5,249</td><td><span class="badge badge-green">Layak</span></td></tr>
+                  <tr><td><b>M1</b></td><td>RM5,250 – RM6,339</td><td><span class="badge badge-green">Layak</span></td></tr>
+                  <tr><td><b>M2</b></td><td>RM6,340 – RM7,689</td><td><span class="badge badge-green">Layak</span></td></tr>
+                  <tr><td><b>M3</b></td><td>RM7,690 – RM9,449</td><td><span class="badge badge-green">Layak</span></td></tr>
+                  <tr><td><b>M4</b></td><td>RM9,450 – RM11,819</td><td><span class="badge badge-green">Layak</span></td></tr>
+                  <tr style="background:#fee2e2"><td><b>T20</b></td><td>Lebih RM11,819</td><td><span class="badge badge-red">Tidak Layak</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div id="s3-result-area" class="hidden">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-header-icon" style="background:#d1fae5;">💳</div>
+                <div><div class="card-title">Keputusan BKA</div></div>
+              </div>
+              <div class="card-body">
+                <div id="s3-bka-result"></div>
+
+                <div class="divider"></div>
+                
+                <div class="form-group mb-4">
+                  <div class="flex justify-between items-center" style="margin-bottom:6px;">
+                    <label class="form-label" style="margin:0;">Pendapatan Keluarga Bulanan (RM) <span class="required">*</span></label>
+                    <button type="button" class="btn btn-outline btn-sm hidden" id="s3-edit-btn" onclick="s3ToggleIncomeEdit()">✏️ Edit</button>
+                  </div>
+                  <input type="text" id="s3-pendapatan" class="form-control"
+                    placeholder="Contoh: 3500, RM3000, atau RM 3,000" readonly>
+                  <div class="form-hint" id="s3-income-source">Cari pelajar untuk papar pendapatan dari pangkalan data.</div>
+                </div>
+                <button class="btn btn-success btn-lg" style="width:100%" onclick="s3Save()" id="s3-save-btn">
+                  <span class="spinner"></span>
+                  <span class="btn-text">💾 Kira & Simpan BKA</span>
+                </button>
+
+                <div id="s3-confirmation-area" class="mt-4 hidden"></div>
+              </div>
+            </div>
+          </div>
+          <div id="s3-empty" class="card" style="padding:60px 24px; text-align:center; color:var(--text-muted);">
+            <div style="font-size:48px;margin-bottom:12px;">💰</div>
+            <div style="font-size:15px;font-weight:600;color:var(--text);">Cari pelajar dahulu</div>
+            <div style="font-size:13px;margin-top:4px;">Masukkan No. Matrik untuk semak kelayakan BKA</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SECTION 4: DATA BAHARU -->
+    <!-- ============================================================ -->
+    <div class="section" id="s4">
+      <div class="card" style="max-width:900px;">
+        <div class="card-header">
+          <div class="card-header-icon" style="background:#ede9fe;">➕</div>
+          <div>
+            <div class="card-title">Daftar Pelajar Baharu</div>
+            <div class="card-subtitle">Pelajar yang tiada dalam senarai asal</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">No. Matrik <span class="required">*</span></label>
+              <input type="text" id="f-nomatrik" class="form-control" placeholder="UMS12345">
+            </div>
+            <div class="form-group">
+              <label class="form-label">No. KP <span class="required">*</span></label>
+              <input type="text" id="f-kp" class="form-control" placeholder="250706121234 (12 digit)">
+              <div class="form-hint">Tiada sempang (-)</div>
+            </div>
+            <div class="form-group form-full">
+              <label class="form-label">Nama Penuh <span class="required">*</span></label>
+              <input type="text" id="f-nama" class="form-control" placeholder="Nama seperti dalam KP">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Jantina <span class="required">*</span></label>
+              <select id="f-jantina" class="form-control">
+                <option value="">-- Pilih --</option>
+                <option>Lelaki</option><option>Perempuan</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Agama <span class="required">*</span></label>
+              <select id="f-agama" class="form-control">
+                <option value="">-- Pilih --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Kaum <span class="required">*</span></label>
+              <select id="f-kaum" class="form-control">
+                <option value="">-- Pilih --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">No. Tel Bimbit <span class="required">*</span></label>
+              <input type="text" id="f-tel" class="form-control" placeholder="0123456789">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Nama Program <span class="required">*</span></label>
+              <select id="f-program" class="form-control">
+                <option value="">-- Pilih --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Saluran <span class="required">*</span></label>
+              <select id="f-saluran" class="form-control">
+                <option value="">-- Pilih --</option>
+              </select>
+            </div>
+            <div class="form-group form-full">
+              <label class="form-label">Alamat <span class="required">*</span></label>
+              <input type="text" id="f-alamat" class="form-control" placeholder="No. Rumah, Jalan, Kampung">
+            </div>
+            <div class="form-group form-full">
+              <label class="form-label">Alamat 2</label>
+              <input type="text" id="f-alamat1" class="form-control" placeholder="Taman, Kawasan (jika ada)">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Poskod <span class="required">*</span></label>
+              <input type="text" id="f-poskod" class="form-control" placeholder="88000">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Bandar <span class="required">*</span></label>
+              <input type="text" id="f-bandar" class="form-control" placeholder="Kota Kinabalu">
+            </div>
+            <div class="form-group form-full">
+              <label class="form-label">Negeri <span class="required">*</span></label>
+              <select id="f-negeri" class="form-control">
+                <option value="">-- Pilih --</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div style="display:flex;gap:12px;justify-content:flex-end;">
+            <button class="btn btn-outline" onclick="resetForm()">🔄 Reset</button>
+            <button class="btn btn-success btn-lg" onclick="s4Save()" id="s4-save-btn">
+              <span class="spinner"></span>
+              <span class="btn-text">💾 Daftar Pelajar</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SECTION 5: STATISTIK -->
+    <!-- ============================================================ -->
+    <div class="section" id="s5">
+      <!-- Filters -->
+      <div class="card mb-6">
+        <div class="card-body" style="padding:16px 24px;">
+          <div class="filter-bar">
+            <span>🎛️</span>
+            <label>Intake:</label>
+            <select id="stat-intake" class="filter-select" onchange="loadStats()">
+              <option value="0">Semua Intake</option>
+              <option value="1">Intake 1</option>
+              <option value="2">Intake 2</option>
+            </select>
+            <button class="btn btn-accent btn-sm" onclick="loadStats()">🔄 Muat Semula</button>
+            <span id="stat-loading" class="hidden" style="color:var(--text-muted);font-size:13px;">⏳ Memuatkan...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid mb-6" id="kpi-grid">
+        <div class="kpi-card kpi-blue"><div class="kpi-icon">🎓</div><div class="kpi-num" id="k-orig">–</div><div class="kpi-label">Pelajar Asal</div></div>
+        <div class="kpi-card kpi-blue"><div class="kpi-icon">✅</div><div class="kpi-num" id="k-attend">–</div><div class="kpi-label">Hadir</div></div>
+        <div class="kpi-card kpi-green"><div class="kpi-icon">📄</div><div class="kpi-num" id="k-dok-ya">–</div><div class="kpi-label">Dokumen OK</div></div>
+        <div class="kpi-card kpi-red"><div class="kpi-icon">❌</div><div class="kpi-num" id="k-dok-tidak">–</div><div class="kpi-label">Dokumen Tak OK</div></div>
+        <div class="kpi-card kpi-green"><div class="kpi-icon">🎟️</div><div class="kpi-num" id="k-daf-ya">–</div><div class="kpi-label">Diterima</div></div>
+        <div class="kpi-card kpi-red"><div class="kpi-icon">🚫</div><div class="kpi-num" id="k-daf-tidak">–</div><div class="kpi-label">Tidak Diterima</div></div>
+        <div class="kpi-card kpi-green"><div class="kpi-icon">💚</div><div class="kpi-num" id="k-bka-layak">–</div><div class="kpi-label">BKA Layak</div></div>
+        <div class="kpi-card kpi-red"><div class="kpi-icon">❤️</div><div class="kpi-num" id="k-bka-tidak">–</div><div class="kpi-label">BKA Tidak Layak</div></div>
+        <div class="kpi-card kpi-gold"><div class="kpi-icon">⏳</div><div class="kpi-num" id="k-bka-pend">–</div><div class="kpi-label">BKA Pending</div></div>
+        <div class="kpi-card kpi-purple"><div class="kpi-icon">➕</div><div class="kpi-num" id="k-baru">–</div><div class="kpi-label">Data Baharu</div></div>
+      </div>
+
+      <!-- Negeri Choropleth -->
+      <div class="card mb-6">
+        <div class="card-header">
+          <div class="card-header-icon" style="background:#dbeafe;">🗺️</div>
+          <div>
+            <div class="card-title">Agihan Pelajar Mengikut Negeri</div>
+            <div class="card-subtitle">Peta koroplet — senarai asal + data baharu</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="negeri-map-layout">
+            <div id="chart-negeri-map" class="map-loading">⏳ Memuatkan peta...</div>
+            <div class="negeri-map-legend">
+              <h4>Ketumpatan pelajar</h4>
+              <div class="legend-scale" id="negeri-legend-scale"></div>
+              <div class="legend-labels"><span>Rendah</span><span>Tinggi</span></div>
+              <h4 style="margin-top:8px;">Negeri teratas</h4>
+              <ul class="negeri-rank-list" id="negeri-rank-list"></ul>
+              <div id="negeri-other-note" class="form-hint" style="margin-top:10px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid-2">
+        <!-- Attendance by Program -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-icon" style="background:#dbeafe;">📊</div>
+            <div><div class="card-title">Kehadiran Mengikut Program</div></div>
+          </div>
+          <div class="card-body">
+            <div class="chart-bar-container" id="chart-prog-attend"></div>
+          </div>
+        </div>
+
+        <!-- BKA by Kategori -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-icon" style="background:#d1fae5;">💰</div>
+            <div><div class="card-title">Kategori Pendapatan BKA</div></div>
+          </div>
+          <div class="card-body">
+            <div class="chart-bar-container" id="chart-bka-kategori"></div>
+          </div>
+        </div>
+
+        <!-- Registration by Program -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-icon" style="background:#ede9fe;">🎟️</div>
+            <div><div class="card-title">Pendaftaran Mengikut Program</div></div>
+          </div>
+          <div class="card-body">
+            <div id="chart-reg-prog"></div>
+          </div>
+        </div>
+
+        <!-- Gender Distribution -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-icon" style="background:#fce7f3;">👥</div>
+            <div><div class="card-title">Agihan Jantina</div></div>
+          </div>
+          <div class="card-body">
+            <div class="chart-bar-container" id="chart-gender"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content-area -->
+</div><!-- /main -->
+
+<!-- ===== MODALS ===== -->
+<!-- Income Input Modal -->
+<div class="modal-overlay" id="modal-income">
+  <div class="modal">
+    <div style="font-size:32px;margin-bottom:10px;">💰</div>
+    <div class="modal-title">Pendapatan Keluarga Tidak Ditemui</div>
+    <div class="modal-subtitle" id="modal-income-student">Sila isi pendapatan keluarga pelajar ini untuk semak kelayakan BKA.</div>
+    <div class="form-group">
+      <label class="form-label">Pendapatan Keluarga Bulanan (RM) <span class="required">*</span></label>
+      <input type="number" id="modal-income-val" class="form-control" placeholder="Contoh: 3500" min="0">
+      <div class="form-hint">Masukkan jumlah pendapatan bulanan keluarga</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" style="flex:1" onclick="closeModal('modal-income')">Batal</button>
+      <button class="btn btn-success" style="flex:2" onclick="submitIncomeModal()">💾 Simpan & Kira BKA</button>
+    </div>
+  </div>
+</div>
+
+<!-- Intake Switch Modal -->
+<div class="modal-overlay" id="modal-intake">
+  <div class="modal">
+    <div style="font-size:32px;margin-bottom:10px;">🔄</div>
+    <div class="modal-title">Tukar Intake</div>
+    <div class="modal-subtitle">Pilih intake yang hendak diaktifkan. Semua rekod baharu akan ditag dengan intake ini.</div>
+    <div style="display:flex;gap:12px;margin:20px 0;">
+      <button class="btn btn-outline" style="flex:1;padding:20px;font-size:16px;border-radius:12px;" onclick="doSwitchIntake(1)">
+        <div style="font-size:28px;margin-bottom:6px;">1️⃣</div>
+        Intake 1
+      </button>
+      <button class="btn btn-outline" style="flex:1;padding:20px;font-size:16px;border-radius:12px;" onclick="doSwitchIntake(2)">
+        <div style="font-size:28px;margin-bottom:6px;">2️⃣</div>
+        Intake 2
+      </button>
+    </div>
+    <button class="btn btn-outline" style="width:100%;" onclick="closeModal('modal-intake')">Batal</button>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+// ===== STATE =====
+let currentSection = 's1';
+let currentIntake  = 1;
+let currentS2Matrik = '';
+let currentS3Matrik = '';
+let s3StoredIncome = null;
+let s3IncomeEditing = false;
+let formOptions = {};
+
+const SECTION_META = {
+  s1: { title: 'Serahan Fail', sub: 'Semak kehadiran pelajar pada hari pendaftaran' },
+  s2: { title: 'Semakan Fail', sub: 'Verifikasi kelengkapan dokumen & pendaftaran' },
+  s3: { title: 'Semakan BKA', sub: 'Semak kelayakan Bantuan Kewangan Asasi' },
+  s4: { title: 'Data Baharu', sub: 'Daftar pelajar yang tiada dalam senarai asal' },
+  s5: { title: 'Statistik',   sub: 'Laporan dan analitik pendaftaran' }
+};
+
+const PROG_COLORS = [
+  '#1565c0','#2e7d32','#6a1b9a','#e65100'
+];
+
+// ===== INIT =====
+window.onload = function() {
+  google.script.run
+    .withSuccessHandler(function(info) {
+      if (!info.isAuthorized) {
+        document.body.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:center;height:100vh;flex-direction:column;gap:16px;">
+            <div style="font-size:64px;">🔒</div>
+            <h2 style="font-size:20px;">Akses Tidak Dibenarkan</h2>
+            <p style="color:#64748b;">Hubungi pentadbir untuk mendapatkan akses. (${info.email})</p>
+          </div>`;
+        return;
+      }
+      document.getElementById('userEmail').textContent = info.email || 'Unknown';
+      currentIntake = info.intake || 1;
+      updateIntakeDisplay();
+    })
+    .withFailureHandler(function(e) { showToast('Ralat mendapatkan maklumat pengguna', 'error'); })
+    .getUserInfo();
+
+  google.script.run
+    .withSuccessHandler(function(opts) {
+      formOptions = opts;
+      populateFormDropdowns();
+    })
+    .getFormOptions();
+
+  loadAttendanceList();
+};
+
+// ===== NAVIGATION =====
+function switchSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-item')[['s1','s2','s3','s4','s5'].indexOf(id)].classList.add('active');
+  currentSection = id;
+  const meta = SECTION_META[id];
+  document.getElementById('topbarTitle').textContent = meta.title;
+  document.getElementById('topbarSub').textContent   = meta.sub;
+  if (id === 's5') {
+    loadStats();
+    setTimeout(function() {
+      if (negeriLeafletMap) negeriLeafletMap.invalidateSize();
+    }, 350);
+  }
+}
+
+// ===== INTAKE =====
+function updateIntakeDisplay() {
+  const text = `Intake ${currentIntake}`;
+  document.getElementById('intakeDisplay').textContent = text;
+  document.getElementById('topbarIntake').textContent  = text;
+}
+
+function showIntakeSwitcher() { document.getElementById('modal-intake').classList.add('show'); }
+
+function doSwitchIntake(n) {
+  closeModal('modal-intake');
+  setBtnLoading('s1-btn', false);
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res.success) {
+        currentIntake = res.intake;
+        updateIntakeDisplay();
+        showToast(`✅ Berjaya tukar ke Intake ${n}`, 'success');
+        if (currentSection === 's1') loadAttendanceList();
+      }
+    })
+    .withFailureHandler(e => showToast('Ralat: ' + e, 'error'))
+    .setCurrentIntake(n);
+}
+
+// ===== SECTION 1: SERAHAN FAIL =====
+function s1Search() {
+  const matrik = document.getElementById('s1-matrik').value.trim();
+  if (!matrik) { showToast('Sila masukkan No. Matrik', 'warning'); return; }
+
+  setBtnLoading('s1-btn', true);
+  const resultDiv = document.getElementById('s1-result');
+  resultDiv.classList.add('hidden');
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      setBtnLoading('s1-btn', false);
+      document.getElementById('s1-matrik').value = '';
+      document.getElementById('s1-matrik').focus();
+
+      if (!res.success && res.notFound) {
+        resultDiv.innerHTML = `
+          <div class="alert alert-red">
+            <div class="alert-icon">❌</div>
+            <div>
+              <div><b>Pelajar Tidak Dijumpai</b></div>
+              <div style="margin-top:4px;">Pelajar <code>${matrik}</code> tiada dalam senarai asal.</div>
+              <button class="btn btn-danger btn-sm" style="margin-top:10px;" onclick="switchSection('s4')">
+                ➕ Tambah Data Baharu
+              </button>
+            </div>
+          </div>`;
+        resultDiv.classList.remove('hidden');
+        return;
+      }
+
+      if (res.alreadyExists) {
+        resultDiv.innerHTML = `<div class="alert alert-yellow"><div class="alert-icon">⚠️</div><div>${res.message}</div></div>`;
+        resultDiv.classList.remove('hidden');
+        loadAttendanceList();
+        return;
+      }
+
+      if (res.success) {
+        resultDiv.innerHTML = `
+          <div class="alert alert-green">
+            <div class="alert-icon">✅</div>
+            <div><b>${res.message}</b><br><span style="font-size:12px;">${res.student.Nama}</span></div>
+          </div>`;
+        resultDiv.classList.remove('hidden');
+        showToast(res.message, 'success');
+        loadAttendanceList();
+      }
+    })
+    .withFailureHandler(function(e) {
+      setBtnLoading('s1-btn', false);
+      showToast('Ralat: ' + e, 'error');
+    })
+    .logAttendance(matrik);
+}
+
+function loadAttendanceList() {
+  google.script.run
+    .withSuccessHandler(function(list) {
+      const tbody = document.getElementById('s1-tbody');
+      if (!list || list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="es-icon">📋</div><h3>Tiada Rekod Kehadiran</h3><p>Belum ada pelajar yang mendaftar kehadiran.</p></div></td></tr>`;
+        document.getElementById('s1-table-count').textContent = '0 rekod';
+        return;
+      }
+      tbody.innerHTML = list.map(r => `
+        <tr>
+          <td><span class="order-num">${r.AttendanceOrder}</span></td>
+          <td><span class="mono">${r.Nomatrik}</span></td>
+          <td>${r.Nama}</td>
+          <td><span style="font-size:11px;color:var(--text-muted);">${r.TimestampAttendance}</span></td>
+          <td>${statusBadge(r.DokumenLengkap)}</td>
+        </tr>`).join('');
+      document.getElementById('s1-table-count').textContent = `${list.length} rekod`;
+    })
+    .withFailureHandler(e => console.error(e))
+    .getAttendanceList();
+}
+
+// ===== SECTION 2: SEMAKAN FAIL =====
+function s2Search() {
+  const matrik = document.getElementById('s2-matrik').value.trim();
+  if (!matrik) { showToast('Sila masukkan No. Matrik', 'warning'); return; }
+
+  setBtnLoading('s2-search-btn', true);
+
+  // Reset UI
+  const sc   = document.getElementById('s2-student-card');
+  const form = document.getElementById('s2-form-card');
+  sc.classList.add('hidden');
+  form.style.opacity = '0.4';
+  form.style.pointerEvents = 'none';
+  currentS2Matrik = '';
+  resetRadioGroup('s2-dokumen');
+  resetRadioGroup('s2-daftar');
+  document.getElementById('s2-catatan').value = '';
+  const saveStatus = document.getElementById('s2-save-status');
+  if (saveStatus) { saveStatus.classList.add('hidden'); saveStatus.innerHTML = ''; }
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      setBtnLoading('s2-search-btn', false);
+
+      // --- Blocked: student not in Section 1 yet ---
+      if (!res.success && res.blockSection === 1) {
+        sc.innerHTML = `
+          <div class="alert alert-yellow">
+            <div class="alert-icon">⚠️</div>
+            <div>
+              <b>Kehadiran Belum Direkod</b>
+              <div style="margin-top:4px;font-size:12px;">${res.message}</div>
+              <button class="btn btn-primary btn-sm" style="margin-top:10px;"
+                onclick="switchSection('s1'); document.getElementById('s1-matrik').value='${matrik}'; ">
+                ➡️ Pergi ke Serahan Fail
+              </button>
+            </div>
+          </div>`;
+        sc.classList.remove('hidden');
+        return;
+      }
+
+      if (!res.success) {
+        sc.innerHTML = `<div class="alert alert-red"><div class="alert-icon">❌</div><div>${res.message || 'Pelajar tidak dijumpai'}</div></div>`;
+        sc.classList.remove('hidden');
+        return;
+      }
+
+      // --- Found and cleared ---
+      currentS2Matrik = matrik.toUpperCase();
+      sc.innerHTML = renderStudentCard(res.student);
+      sc.classList.remove('hidden');
+
+      form.style.opacity = '1';
+      form.style.pointerEvents = 'auto';
+
+      // Show attendance info banner
+      if (res.log && res.log.AttendanceOrder) {
+        const banner = document.createElement('div');
+        banner.className = 'alert alert-blue';
+        banner.style.marginBottom = '0';
+        banner.innerHTML = `<div class="alert-icon">📋</div><div>No. Giliran Kehadiran: <b>${res.log.AttendanceOrder}</b></div>`;
+        sc.appendChild(banner);
+      }
+
+      s2ApplyLogToForm(res.log);
+    })
+    .withFailureHandler(function(e) {
+      setBtnLoading('s2-search-btn', false);
+      showToast('Ralat: ' + e, 'error');
+    })
+    .getSemakanFailInfo(matrik);
+}
+
+function s2ApplyLogToForm(log) {
+  resetRadioGroup('s2-dokumen');
+  resetRadioGroup('s2-daftar');
+  document.getElementById('s2-catatan').value = '';
+  if (!log) return;
+
+  const dok = normalizeSemakanVal(log.DokumenLengkap);
+  const daf = normalizeSemakanVal(log.PendaftaranDiterima);
+  if (dok === 'Ya' || dok === 'Tidak') {
+    selectRadio('s2-dokumen', dok, dok === 'Ya' ? 'green' : 'red');
+  }
+  if (daf === 'Ya' || daf === 'Tidak') {
+    selectRadio('s2-daftar', daf, daf === 'Ya' ? 'green' : 'red');
+  }
+  document.getElementById('s2-catatan').value = log.CatatanFail || '';
+}
+
+function s2ShowSavedStatus(log) {
+  const el = document.getElementById('s2-save-status');
+  if (!el || !log) return;
+  const dok = normalizeSemakanVal(log.DokumenLengkap);
+  const daf = normalizeSemakanVal(log.PendaftaranDiterima);
+  el.innerHTML = `
+    <div class="alert alert-green">
+      <div class="alert-icon">✅</div>
+      <div>
+        <b>Semakan disimpan</b>
+        <div style="margin-top:6px;font-size:12px;">
+          Dokumen Lengkap: ${statusBadge(dok)} &nbsp; Pendaftaran Diterima: ${statusBadge(daf)}
+        </div>
+        <div style="margin-top:8px;font-size:12px;color:var(--text-muted);">
+          Bahagian 3 (Semakan BKA) kini boleh digunakan untuk pelajar ini.
+        </div>
+      </div>
+    </div>`;
+  el.classList.remove('hidden');
+}
+
+function s2Save() {
+  if (!currentS2Matrik) { showToast('Sila cari pelajar dahulu', 'warning'); return; }
+  const dokumen  = getRadioValue('s2-dokumen');
+  const daftar   = getRadioValue('s2-daftar');
+  const catatan  = document.getElementById('s2-catatan').value.trim();
+
+  if (dokumen !== 'Ya' && dokumen !== 'Tidak') {
+    showToast('Sila pilih status dokumen (Ya atau Tidak)', 'warning'); return;
+  }
+  if (daftar !== 'Ya' && daftar !== 'Tidak') {
+    showToast('Sila pilih status pendaftaran (Ya atau Tidak)', 'warning'); return;
+  }
+
+  setBtnLoading('s2-save-btn', true);
+  google.script.run
+    .withSuccessHandler(function(res) {
+      setBtnLoading('s2-save-btn', false);
+      if (res.success) {
+        showToast(res.message, 'success');
+        loadAttendanceList();
+        if (res.log) {
+          s2ApplyLogToForm(res.log);
+          s2ShowSavedStatus(res.log);
+        }
+      } else if (res.blockSection === 1) {
+        showToast(res.message, 'warning');
+        switchSection('s1');
+      } else {
+        showToast(res.message || res.error || 'Ralat semasa simpan', 'error');
+      }
+    })
+    .withFailureHandler(function(e) {
+      setBtnLoading('s2-save-btn', false);
+      showToast('Ralat: ' + e, 'error');
+    })
+    .updateSemakanFail(currentS2Matrik, dokumen, daftar, catatan);
+}
+
+// ===== SECTION 3: SEMAKAN BKA =====
+const S3_EMPTY_HTML = '<div style="font-size:48px;margin-bottom:12px;">💰</div><div style="font-size:15px;font-weight:600;color:var(--text);">Cari pelajar dahulu</div><div style="font-size:13px;margin-top:4px;">Masukkan No. Matrik untuk semak kelayakan BKA</div>';
+
+function s3ResetEmptyState() {
+  const el = document.getElementById('s3-empty');
+  if (el) el.innerHTML = S3_EMPTY_HTML;
+}
+
+function s3FormatRm(amount) {
+  if (amount === null || amount === undefined || isNaN(amount)) return '—';
+  return 'RM ' + Number(amount).toLocaleString('ms-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function s3ParseIncomeInput(raw) {
+  if (!raw) return NaN;
+  let s = String(raw).trim().replace(/RM/gi, '').replace(/\s+/g, '');
+  if (s.indexOf(',') >= 0 && s.indexOf('.') >= 0) {
+    if (s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\./g, '').replace(',', '.');
+    else s = s.replace(/,/g, '');
+  } else if (s.indexOf(',') >= 0) {
+    const parts = s.split(',');
+    if (parts.length === 2 && parts[1].length <= 2) s = parts[0].replace(/\./g, '') + '.' + parts[1];
+    else s = s.replace(/,/g, '');
+  }
+  const n = parseFloat(s);
+  return isNaN(n) ? NaN : n;
+}
+
+function s3SetIncomeField(value, readonly, showEditBtn) {
+  const input = document.getElementById('s3-pendapatan');
+  const editBtn = document.getElementById('s3-edit-btn');
+  if (!input) return;
+  input.value = value !== null && value !== undefined && !isNaN(value) ? value : '';
+  input.readOnly = !!readonly;
+  input.style.background = readonly ? 'var(--surface2)' : 'var(--surface)';
+  if (editBtn) editBtn.classList.toggle('hidden', !showEditBtn);
+}
+
+function s3ToggleIncomeEdit() {
+  const input = document.getElementById('s3-pendapatan');
+  const editBtn = document.getElementById('s3-edit-btn');
+  if (!input) return;
+  if (input.readOnly) {
+    s3SetIncomeField(s3StoredIncome, false, true);
+    if (editBtn) editBtn.textContent = '↩️ Batal';
+    input.focus();
+    input.select();
+  } else {
+    s3SetIncomeField(s3StoredIncome, true, true);
+    if (editBtn) editBtn.textContent = '✏️ Edit';
+  }
+}
+
+function s3ApplyIncomeFromResponse(res) {
+  const sourceEl = document.getElementById('s3-income-source');
+  const hasIncome = !res.needsIncome && res.incomeValue !== null && res.incomeValue > 0;
+  if (hasIncome) {
+    s3StoredIncome = res.incomeValue;
+    s3SetIncomeField(res.incomeValue, true, true);
+    const editBtn = document.getElementById('s3-edit-btn');
+    if (editBtn) editBtn.textContent = '✏️ Edit';
+    if (sourceEl) {
+      const rawHint = res.incomeRaw ? ' (asal: ' + res.incomeRaw + ')' : '';
+      if (res.incomeSource === 'database') {
+        sourceEl.textContent = '📂 Dari kolum PendapatanKeluarga (pangkalan data)' + rawHint;
+      } else if (res.incomeSource === 'log') {
+        sourceEl.textContent = '💾 Dari rekod BKA terdahulu' + rawHint;
+      } else {
+        sourceEl.textContent = 'Pendapatan direkod dalam sistem' + rawHint;
+      }
+    }
+  } else {
+    s3StoredIncome = null;
+    s3SetIncomeField('', false, false);
+    if (sourceEl) {
+      sourceEl.textContent = 'Tiada pendapatan dijumpai. Isi secara manual (contoh: 3000 atau RM 3,000).';
+    }
+  }
+}
+
+function s3ShowBkaPanel(res) {
+  const income = res.incomeValue;
+  if (res.log && res.log.StatusBKA && res.log.StatusBKA !== 'Pending') {
+    renderBKAResult(res.log, income);
+    return;
+  }
+  if (res.previewBKA && income) {
+    renderBKAResult({
+      StatusBKA: res.previewBKA.statusBKA,
+      KategoriPendapatan: res.previewBKA.kategori,
+      JulatPendapatan: res.previewBKA.julat
+    }, income);
+    const el = document.getElementById('s3-bka-result');
+    if (el) {
+      el.insertAdjacentHTML('beforeend',
+        '<div class="alert alert-blue" style="margin-top:12px;"><div class="alert-icon">💡</div><div style="font-size:12px;">Pratonton — klik <b>Kira & Simpan BKA</b> untuk sahkan.</div></div>');
+    }
+    return;
+  }
+  if (res.needsIncome) {
+    document.getElementById('s3-bka-result').innerHTML =
+      '<div class="alert alert-yellow"><div class="alert-icon">⚠️</div><div><b>Pendapatan Tidak Dijumpai</b><br><span style="font-size:12px;">Isi pendapatan di bawah.</span></div></div>';
+  } else {
+    document.getElementById('s3-bka-result').innerHTML =
+      '<div class="alert alert-blue"><div class="alert-icon">💡</div><div style="font-size:12px;">' + s3FormatRm(income) + ' — klik <b>Kira & Simpan BKA</b>.</div></div>';
+  }
+}
+
+function s3Search() {
+  const matrik = document.getElementById('s3-matrik').value.trim();
+  if (!matrik) { showToast('Sila masukkan No. Matrik', 'warning'); return; }
+
+  setBtnLoading('s3-search-btn', true);
+  s3ResetEmptyState();
+  currentS3Matrik = '';
+  s3StoredIncome = null;
+
+  const sc = document.getElementById('s3-student-card');
+  sc.classList.add('hidden');
+  document.getElementById('s3-result-area').classList.add('hidden');
+  document.getElementById('s3-empty').classList.remove('hidden');
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      setBtnLoading('s3-search-btn', false);
+
+      // --- Blocked: Section 1 not done ---
+      if (!res.success && res.blockSection === 1) {
+        document.getElementById('s3-empty').innerHTML = `
+          <div class="alert alert-yellow" style="text-align:left;">
+            <div class="alert-icon">⚠️</div>
+            <div>
+              <b>Kehadiran Belum Direkod</b>
+              <div style="margin-top:4px;font-size:12px;">${res.message}</div>
+              <button class="btn btn-primary btn-sm" style="margin-top:10px;"
+                onclick="switchSection('s1'); document.getElementById('s1-matrik').value='${matrik}';">
+                ➡️ Pergi ke Serahan Fail
+              </button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      if (!res.success) {
+        document.getElementById('s3-empty').innerHTML = `
+          <div class="alert alert-red" style="text-align:left;">
+            <div class="alert-icon">❌</div>
+            <div>${res.message || 'Pelajar tidak dijumpai'}</div>
+          </div>`;
+        return;
+      }
+
+      // --- Found and all gates cleared ---
+      currentS3Matrik = matrik.toUpperCase();
+      const isConfirmed = res.log?.PengesahanPendapatan === 'Ya';
+      
+      sc.innerHTML = renderStudentCard(res.student, isConfirmed);
+      sc.classList.remove('hidden');
+      document.getElementById('s3-empty').classList.add('hidden');
+      document.getElementById('s3-result-area').classList.remove('hidden');
+
+      s3ApplyIncomeFromResponse(res);
+      s3ShowBkaPanel(res);
+    })
+    .withFailureHandler(function(e) {
+      setBtnLoading('s3-search-btn', false);
+      showToast('Ralat: ' + e, 'error');
+    })
+    .getBKAInfo(matrik);
+}
+
+function submitIncomeModal() {
+  const val = document.getElementById('modal-income-val').value.trim();
+  const n = s3ParseIncomeInput(val);
+  if (!val || isNaN(n) || n < 0) {
+    showToast('Sila isi jumlah pendapatan yang sah', 'warning'); return;
+  }
+  closeModal('modal-income');
+  s3SetIncomeField(n, false, false);
+  s3Save();
+}
+
+function s3ConfirmAction() {
+  if (!currentS3Matrik) return;
+  
+  setBtnLoading('btn-confirm-bka', true);
+  google.script.run
+    .withSuccessHandler(function(res) {
+      setBtnLoading('btn-confirm-bka', false);
+      if (res.success) {
+        showToast(res.message, 'success');
+        // Refresh search to update UI state
+        s3Search();
+      } else {
+        showToast(res.message || 'Gagal mengesahkan', 'error');
+      }
+    })
+    .withFailureHandler(function(e) {
+      setBtnLoading('btn-confirm-bka', false);
+      showToast('Ralat: ' + e, 'error');
+    })
+    .confirmIncome(currentS3Matrik);
+}
+
+function s3Save() {
+  if (!currentS3Matrik) { showToast('Sila cari pelajar dahulu', 'warning'); return; }
+
+  const raw = document.getElementById('s3-pendapatan').value.trim();
+  const pendapatan = s3ParseIncomeInput(raw);
+
+  if (!raw || isNaN(pendapatan) || pendapatan < 0) {
+    showToast('Sila isi jumlah pendapatan yang sah (contoh: 3500, RM3000)', 'warning'); return;
+  }
+
+  setBtnLoading('s3-save-btn', true);
+  google.script.run
+    .withSuccessHandler(function(res) {
+      setBtnLoading('s3-save-btn', false);
+      if (res.success) {
+        showToast(res.message, 'success');
+        s3StoredIncome = res.incomeValue || pendapatan;
+        s3SetIncomeField(s3StoredIncome, true, true);
+        const editBtn = document.getElementById('s3-edit-btn');
+        if (editBtn) editBtn.textContent = '✏️ Edit';
+        const fakeLog = { KategoriPendapatan: res.kategori, JulatPendapatan: res.julat, StatusBKA: res.statusBKA };
+        renderBKAResult(fakeLog, res.incomeValue || pendapatan);
+      } else if (res.blockSection === 1) {
+        showToast(res.message, 'warning');
+        switchSection('s1');
+      } else {
+        showToast(res.message || res.error || 'Ralat', 'error');
+      }
+    })
+    .withFailureHandler(function(e) {
+      setBtnLoading('s3-save-btn', false);
+      showToast('Ralat: ' + e, 'error');
+    })
+    .updateSemakanBKA(currentS3Matrik, pendapatan);
+}
+
+function renderBKAResult(log, income) {
+  const el = document.getElementById('s3-bka-result');
+  const confirmArea = document.getElementById('s3-confirmation-area');
+  
+  if (!log || !log.StatusBKA || log.StatusBKA === 'Pending') {
+    el.innerHTML = `<div class="alert alert-yellow"><div class="alert-icon">⏳</div><div>BKA belum dikira. Isi pendapatan di bawah dan klik simpan.</div></div>`;
+    confirmArea.classList.add('hidden');
+    return;
+  }
+  
+  const isLayak = log.StatusBKA === 'Layak';
+  const isConfirmed = log.PengesahanPendapatan === 'Ya';
+
+  // Show confirmation button if not yet confirmed
+  confirmArea.innerHTML = isConfirmed 
+    ? `<div class="alert alert-green"><div class="alert-icon">✅</div><b>Pendapatan telah disahkan</b></div>`
+    : `<button id="btn-confirm-bka" class="btn btn-accent" style="width:100%" onclick="s3ConfirmAction()"><span class="spinner"></span><span class="btn-text">🛡️ Sahkan Pendapatan (RM0)</span></button>`;
+  confirmArea.classList.remove('hidden');
+
+  el.innerHTML = `
+    <div class="bka-result ${isLayak ? 'layak' : 'tidak'}">
+      <div class="bka-icon">${isLayak ? '✅' : '❌'}</div>
+      <div class="bka-status">${log.StatusBKA}</div>
+      <div class="bka-amount">RM ${Number(income).toLocaleString('ms-MY', {minimumFractionDigits:2})}</div>
+      <div class="bka-detail">
+        <strong>${log.KategoriPendapatan}</strong> — ${log.JulatPendapatan}
+      </div>
+    </div>`;
+}
+
+// ===== SECTION 4: DATA BAHARU =====
+function populateFormDropdowns() {
+  const opts = formOptions;
+  if (!opts) return;
+
+  const fill = (id, arr) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    arr.forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = opt.textContent = v;
+      el.appendChild(opt);
+    });
+  };
+
+  fill('f-agama',   opts.agama   || []);
+  fill('f-kaum',    opts.kaum    || []);
+  fill('f-program', opts.programs|| []);
+  fill('f-saluran', opts.saluran || []);
+  fill('f-negeri',  opts.negeri  || []);
+}
+
+function s4Save() {
+  const get = id => document.getElementById(id).value.trim();
+  const s = {
+    Nomatrik:    get('f-nomatrik'),
+    KP:          get('f-kp'),
+    Nama:        get('f-nama'),
+    Jantina:     get('f-jantina'),
+    AgamaBM:     get('f-agama'),
+    KaumBM:      get('f-kaum'),
+    NoTelBimBit: get('f-tel'),
+    NamaProgram: get('f-program'),
+    Saluran:     get('f-saluran'),
+    Alamat:      get('f-alamat'),
+    Alamat1:     get('f-alamat1'),
+    Poskod:      get('f-poskod'),
+    Bandar:      get('f-bandar'),
+    Negeri:      get('f-negeri')
+  };
+
+  const required = ['Nomatrik','KP','Nama','Jantina','AgamaBM','KaumBM','NoTelBimBit','NamaProgram','Saluran','Alamat','Poskod','Bandar','Negeri'];
+  for (const key of required) {
+    if (!s[key]) {
+      showToast(`Sila isi medan: ${key}`, 'warning'); return;
+    }
+  }
+
+  setBtnLoading('s4-save-btn', true);
+  google.script.run
+    .withSuccessHandler(function(res) {
+      setBtnLoading('s4-save-btn', false);
+      if (res.success) {
+        showToast(res.message, 'success');
+        resetForm();
+      } else {
+        showToast(res.message || 'Ralat semasa simpan', 'error');
+      }
+    })
+    .withFailureHandler(function(e) {
+      setBtnLoading('s4-save-btn', false);
+      showToast('Ralat: ' + e, 'error');
+    })
+    .addNewStudent(s);
+}
+
+function resetForm() {
+  ['f-nomatrik','f-kp','f-nama','f-jantina','f-agama','f-kaum','f-tel','f-program','f-saluran','f-alamat','f-alamat1','f-poskod','f-bandar','f-negeri']
+    .forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+}
+
+// Pre-fill from Section 1 when redirecting
+function prefillNewStudent(nomatrik) {
+  document.getElementById('f-nomatrik').value = nomatrik;
+}
+
+// ===== SECTION 5: STATISTIK =====
+function loadStats() {
+  const intakeFilter = document.getElementById('stat-intake').value;
+  document.getElementById('stat-loading').classList.remove('hidden');
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      document.getElementById('stat-loading').classList.add('hidden');
+      if (!res.success) { showToast('Ralat mendapat statistik', 'error'); return; }
+      renderStats(res);
+    })
+    .withFailureHandler(function(e) {
+      document.getElementById('stat-loading').classList.add('hidden');
+      showToast('Ralat: ' + e, 'error');
+    })
+    .getStatistics({ intake: intakeFilter });
+}
+
+const NEGERI_GEO_URL = 'https://raw.githubusercontent.com/dosm-malaysia/data-open/main/datasets/geodata/administrative_1_state.geojson';
+const CHORO_COLORS = ['#e8f4fc', '#b3e5fc', '#4fc3f7', '#1976d2', '#0d1b3e'];
+let negeriLeafletMap = null;
+let negeriGeoLayer = null;
+let negeriGeoJsonCache = null;
+
+function negeriChoroColor(count, max) {
+  if (!count || count <= 0) return '#e2e8f0';
+  if (!max || max <= 0) return '#e2e8f0';
+  const t = Math.min(1, count / max);
+  const idx = Math.min(CHORO_COLORS.length - 1, Math.floor(t * (CHORO_COLORS.length - 1)));
+  return CHORO_COLORS[idx];
+}
+
+async function loadNegeriGeoJson() {
+  if (negeriGeoJsonCache) return negeriGeoJsonCache;
+  const res = await fetch(NEGERI_GEO_URL);
+  if (!res.ok) throw new Error('Gagal muat GeoJSON negeri');
+  negeriGeoJsonCache = await res.json();
+  return negeriGeoJsonCache;
+}
+
+async function renderNegeriChoropleth(negeriDist, negeriOther, negeriTotal) {
+  const container = document.getElementById('chart-negeri-map');
+  if (!container) return;
+
+  const dist = negeriDist || {};
+  const counts = Object.values(dist);
+  const maxCount = Math.max.apply(null, counts.concat([1]));
+
+  const scaleEl = document.getElementById('negeri-legend-scale');
+  if (scaleEl) {
+    scaleEl.innerHTML = CHORO_COLORS.map(function(c) {
+      return '<span style="background:' + c + '"></span>';
+    }).join('');
+  }
+
+  const rankEl = document.getElementById('negeri-rank-list');
+  if (rankEl) {
+    const sorted = Object.entries(dist).filter(function(e) { return e[1] > 0; })
+      .sort(function(a, b) { return b[1] - a[1]; });
+    rankEl.innerHTML = sorted.length ? sorted.slice(0, 8).map(function(e, i) {
+      return '<li><span><span class="rank-num">' + (i + 1) + '</span> ' + e[0] + '</span><span class="rank-count">' + e[1] + '</span></li>';
+    }).join('') : '<li style="color:var(--text-muted);padding:8px;">Tiada data negeri</li>';
+  }
+
+  const otherEl = document.getElementById('negeri-other-note');
+  if (otherEl) {
+    if (negeriOther && negeriOther.count > 0) {
+      const parts = Object.entries(negeriOther.labels || {}).map(function(e) { return e[0] + ' (' + e[1] + ')'; });
+      otherEl.textContent = negeriOther.count + ' pelajar tidak dipetakan: ' + parts.join(', ');
+    } else {
+      otherEl.textContent = negeriTotal ? 'Jumlah dipetakan: ' + negeriTotal + ' pelajar' : '';
+    }
+  }
+
+  if (typeof L === 'undefined') {
+    container.className = 'map-loading';
+    container.innerHTML = '⚠️ Peta tidak tersedia (Leaflet gagal dimuatkan).';
+    return;
+  }
+
+  try {
+    const geo = await loadNegeriGeoJson();
+    container.className = '';
+    container.innerHTML = '';
+
+    if (!negeriLeafletMap) {
+      negeriLeafletMap = L.map(container, { scrollWheelZoom: false }).setView([4.5, 108.5], 6);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CARTO | Sempadan: DOSM',
+        maxZoom: 12
+      }).addTo(negeriLeafletMap);
+    }
+
+    if (negeriGeoLayer) negeriLeafletMap.removeLayer(negeriGeoLayer);
+
+    negeriGeoLayer = L.geoJSON(geo, {
+      style: function(feature) {
+        const state = feature.properties.state;
+        const count = dist[state] || 0;
+        return {
+          fillColor: negeriChoroColor(count, maxCount),
+          weight: 1.5,
+          opacity: 1,
+          color: '#fff',
+          fillOpacity: count > 0 ? 0.9 : 0.5
+        };
+      },
+      onEachFeature: function(feature, layer) {
+        const state = feature.properties.state;
+        const count = dist[state] || 0;
+        const pct = negeriTotal > 0 ? ((count / negeriTotal) * 100).toFixed(1) : '0';
+        layer.bindTooltip('<b>' + state + '</b><br>' + count + ' pelajar (' + pct + '%)', { sticky: true });
+        layer.on('mouseover', function() { layer.setStyle({ weight: 2.5, color: '#00b0ff' }); });
+        layer.on('mouseout', function() { if (negeriGeoLayer) negeriGeoLayer.resetStyle(layer); });
+      }
+    }).addTo(negeriLeafletMap);
+
+    negeriLeafletMap.fitBounds(negeriGeoLayer.getBounds(), { padding: [20, 20] });
+    setTimeout(function() { negeriLeafletMap.invalidateSize(); }, 250);
+  } catch (err) {
+    container.className = 'map-loading';
+    container.innerHTML = '⚠️ Peta tidak dapat dimuatkan. Semak sambungan internet.<br><span style="font-size:11px;">' + err.message + '</span>';
+  }
+}
+
+function renderStats(data) {
+  const { kpi, attendanceByProgram, regByProgram, bkaByKategori, genderDist, negeriDist, negeriOther, negeriTotal } = data;
+
+  // KPI
+  const kMap = {
+    'k-orig': kpi.totalOriginal,
+    'k-attend': kpi.totalAttendance,
+    'k-dok-ya': kpi.dokumenYa,
+    'k-dok-tidak': kpi.dokumenTidak,
+    'k-daf-ya': kpi.daftarYa,
+    'k-daf-tidak': kpi.daftarTidak,
+    'k-bka-layak': kpi.bkaLayak,
+    'k-bka-tidak': kpi.bkaTidakLayak,
+    'k-bka-pend': kpi.bkaPending,
+    'k-baru': kpi.totalDataBaharu
+  };
+  Object.entries(kMap).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val ?? 0;
+  });
+
+  // Attendance by Program chart
+  const maxAttend = Math.max(...Object.values(attendanceByProgram), 1);
+  document.getElementById('chart-prog-attend').innerHTML =
+    Object.entries(attendanceByProgram).map(([prog, count], i) => {
+      const pct = Math.round((count / maxAttend) * 100);
+      const label = prog.replace('UH0010001-','').replace('UH0010002-','').replace('UH0010003-','').replace('UH0010004-','');
+      return `
+        <div class="chart-bar-row">
+          <div class="chart-bar-label" title="${prog}">${prog.split('-')[0]}</div>
+          <div class="chart-bar-track">
+            <div class="chart-bar-fill" style="width:${pct}%;background:${PROG_COLORS[i%4]};">
+              ${count>0?`<span>${count}</span>`:''}
+            </div>
+          </div>
+          <div class="chart-bar-count">${count}</div>
+        </div>`;
+    }).join('');
+
+  // BKA by Kategori chart
+  const cats = ['B1','B2','B3','B4','M1','M2','M3','M4','T20'];
+  const maxBKA = Math.max(...cats.map(c => bkaByKategori[c]||0), 1);
+  document.getElementById('chart-bka-kategori').innerHTML =
+    cats.map(cat => {
+      const count = bkaByKategori[cat] || 0;
+      const pct   = Math.round((count / maxBKA) * 100);
+      const color = cat === 'T20' ? '#dc2626' : '#16a34a';
+      return `
+        <div class="chart-bar-row">
+          <div class="chart-bar-label"><b>${cat}</b></div>
+          <div class="chart-bar-track">
+            <div class="chart-bar-fill" style="width:${pct}%;background:${color};">
+              ${count>0?`<span>${count}</span>`:''}
+            </div>
+          </div>
+          <div class="chart-bar-count">${count}</div>
+        </div>`;
+    }).join('');
+
+  // Registration by Program table
+  const progShort = p => p.replace(/UH\d+-/,'');
+  document.getElementById('chart-reg-prog').innerHTML = `
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th>Program</th><th>Diterima</th><th>Tidak</th><th>Pending</th></tr></thead>
+        <tbody>
+          ${Object.entries(regByProgram).map(([prog, d]) => `
+            <tr>
+              <td style="font-size:12px;">${progShort(prog)}</td>
+              <td><span class="badge badge-green">${d.ya}</span></td>
+              <td><span class="badge badge-red">${d.tidak}</span></td>
+              <td><span class="badge badge-yellow">${d.pending}</span></td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+
+  // Gender chart
+  const maxG = Math.max(...Object.values(genderDist), 1);
+  const gColors = { Lelaki: '#1565c0', Perempuan: '#c2185b', 'Lain-lain': '#78909c' };
+  document.getElementById('chart-gender').innerHTML =
+    Object.entries(genderDist).filter(([,v]) => v > 0).map(([g, count]) => {
+      const pct = Math.round((count / maxG) * 100);
+      return `
+        <div class="chart-bar-row">
+          <div class="chart-bar-label">${g}</div>
+          <div class="chart-bar-track">
+            <div class="chart-bar-fill" style="width:${pct}%;background:${gColors[g]||'#546e7a'};">
+              ${count>0?`<span>${count}</span>`:''}
+            </div>
+          </div>
+          <div class="chart-bar-count">${count}</div>
+        </div>`;
+    }).join('');
+
+  renderNegeriChoropleth(negeriDist, negeriOther, negeriTotal);
+}
+
+// ===== HELPERS =====
+function renderStudentCard(s, highlighted = false) {
+  const highlightStyle = highlighted ? 'border: 3px solid var(--green); background: linear-gradient(135deg, #064e3b 0%, #065f46 100%);' : '';
+  return `
+    <div class="card">
+      <div class="card-body" style="padding:0;">
+        <div class="student-card" style="${highlightStyle}">
+          <div class="sc-name">${s.Nama || '—'} ${highlighted ? '<span style="color:var(--green); font-size:14px;">(sudah disahkan)</span>' : ''}</div>
+          <div class="sc-matrik">${s.Nomatrik || '—'}</div>
+          <div class="sc-field">
+            <div class="sc-label">No. KP</div>
+            <div class="sc-value" style="font-family:'JetBrains Mono',monospace;font-size:12px;">${s.KP || '—'}</div>
+          </div>
+          <div class="sc-field">
+            <div class="sc-label">Jantina</div>
+            <div class="sc-value">${s.Jantina || '—'}</div>
+          </div>
+          <div class="sc-field">
+            <div class="sc-label">Program</div>
+            <div class="sc-value" style="font-size:12px;">${s.NamaProgram || '—'}</div>
+          </div>
+          <div class="sc-field">
+            <div class="sc-label">No. Tel</div>
+            <div class="sc-value">${s.NoTelBimBit || '—'}</div>
+          </div>
+          <div style="grid-column:1/-1;">
+            <div class="sc-label">Alamat</div>
+            <div class="sc-value" style="font-size:12px;">${[s.Alamat,s.Alamat1,s.Poskod,s.Bandar,s.Negeri].filter(Boolean).join(', ') || '—'}</div>
+          </div>
+          <div class="source-badge">📂 ${s._source === 'DATA_BAHARU' ? 'Data Baharu' : 'Senarai Asal'}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function statusBadge(val) {
+  if (val === 'Ya')     return `<span class="badge badge-green">✅ Ya</span>`;
+  if (val === 'Tidak')  return `<span class="badge badge-red">❌ Tidak</span>`;
+  return `<span class="badge badge-yellow">⏳ Pending</span>`;
+}
+
+function normalizeSemakanVal(val) {
+  if (val === null || val === undefined) return '';
+  const s = String(val).trim();
+  if (!s) return '';
+  const lower = s.toLowerCase();
+  if (lower === 'ya' || lower === 'yes') return 'Ya';
+  if (lower === 'tidak' || lower === 'no') return 'Tidak';
+  if (lower === 'pending') return 'Pending';
+  return s;
+}
+
+function resetRadioGroup(groupId) {
+  const group = document.getElementById(groupId);
+  if (!group) return;
+  delete group.dataset.selected;
+  group.querySelectorAll('.radio-option').forEach(opt => {
+    opt.className = 'radio-option';
+    delete opt.dataset.val;
+  });
+}
+
+function selectRadio(groupId, value, colorClass) {
+  const group = document.getElementById(groupId);
+  if (!group) return;
+  value = normalizeSemakanVal(value);
+  group.querySelectorAll('.radio-option').forEach(opt => {
+    opt.className = 'radio-option';
+    const optVal = opt.getAttribute('data-value') || opt.dataset.val || '';
+    if (optVal === value) {
+      opt.classList.add('selected');
+      if (colorClass) opt.classList.add('selected-' + colorClass);
+      opt.dataset.val = value;
+    }
+  });
+  group.dataset.selected = value;
+}
+
+function getRadioValue(groupId) {
+  const group = document.getElementById(groupId);
+  if (!group) return '';
+  return normalizeSemakanVal(group.dataset.selected || '');
+}
+
+function filterTable(tableId, query) {
+  const table = document.getElementById(tableId);
+  const rows  = table.querySelectorAll('tbody tr');
+  const q     = query.toLowerCase();
+  let vis = 0;
+  rows.forEach(row => {
+    const match = row.textContent.toLowerCase().includes(q);
+    row.style.display = match ? '' : 'none';
+    if (match) vis++;
+  });
+  const countEl = document.getElementById(tableId.replace('table','table-count'));
+  if (countEl) countEl.textContent = `${vis} rekod`;
+}
+
+function setBtnLoading(btnId, loading) {
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  if (loading) btn.classList.add('loading');
+  else btn.classList.remove('loading');
+  btn.disabled = loading;
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+// ===== TOAST =====
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.innerHTML = `
+    <span class="toast-icon">${icons[type] || 'ℹ️'}</span>
+    <span class="toast-msg">${msg}</span>
+    <span class="toast-close" onclick="this.parentElement.remove()">✕</span>`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.animation = 'toastOut 0.3s ease forwards';
+    setTimeout(() => toast.remove(), 300);
+  }, 4000);
+}
+
+// ===== REDIRECT from S1 not-found button =====
+// Override switchSection to support pre-fill
+const _origSwitch = window.switchSection;
+window.switchSection = function(id, matrik) {
+  if (_origSwitch) _origSwitch(id);
+  if (id === 's4' && matrik) {
+    setTimeout(() => prefillNewStudent(matrik), 100);
+  }
+};
+</script>
+</body>
+</html>
